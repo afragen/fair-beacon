@@ -8,6 +8,7 @@
 namespace FAIR\Beacon;
 
 use FAIR\Beacon\PLC\DID;
+use WP_Error;
 
 const CACHE_PREFIX = 'fair_beacon-';
 const CACHE_LIFETIME = 12 * HOUR_IN_SECONDS;
@@ -92,6 +93,12 @@ function update_metadata( DID $did, bool $force_regenerate = false ) {
  * @return array|WP_Error The response, or a WP_Error object on failure.
  */
 function get_remote_url( $url, $opt = null ) {
+	if ( empty( $url ) ) {
+		return new WP_Error(
+			'fair_beacon.get_remote_url.empty_url',
+			__( 'URL is empty', 'fair-beacon' )
+		);
+	}
 	$opt = $opt ?? [ 'headers' => [ 'Accept' => 'application/did+ld+json' ] ];
 	$cache_key = CACHE_PREFIX . sha1( $url ) . sha1( serialize( $opt ) );
 	$response = wp_cache_get( $cache_key );
