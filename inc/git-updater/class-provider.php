@@ -51,7 +51,7 @@ class Provider implements ProviderInterface {
 			if ( empty( $pkg->did ) ) {
 				$problems[ $pkg->file ] = new WP_Error(
 					'fair_beacon.git_updater.missing_did',
-					sprintf( __( 'Package %s is missing a DID. Specify it in the Plugin ID/Theme ID header.', 'fair-beacon' ), $pkg->name ),
+					sprintf( __( 'Package %s is missing a DID. Specify it in the Plugin ID/Theme ID header.', 'fair-beacon' ), $pkg->name ?? $pkg->slug ),
 					[ 'status' => WP_Http::NOT_FOUND ]
 				);
 				continue;
@@ -61,7 +61,7 @@ class Provider implements ProviderInterface {
 			if ( empty( $did ) ) {
 				$problems[ $pkg->file ] = new WP_Error(
 					'fair_beacon.git_updater.invalid_did',
-					sprintf( __( "Package %s has a DID (%s), but the DID's keys are not registered on this site.", 'fair-beacon' ), $pkg->name, $pkg->did ),
+					sprintf( __( "Package %s has a DID (%s), but the DID's keys are not registered on this site.", 'fair-beacon' ), $pkg->name ?? $pkg->slug, $pkg->did ),
 					[ 'status' => WP_Http::NOT_FOUND ]
 				);
 				continue;
@@ -129,7 +129,7 @@ class Provider implements ProviderInterface {
 		}
 
 		$data->license = $package->license ?? 'GPL-2.0-or-later';
-		$data->keywords = $package->readme_tags ? array_values( $package->readme_tags ) : [];
+		$data->keywords = isset( $package->readme_tags ) ? array_values( $package->readme_tags ) : [];
 		$data->sections = $package->sections;
 
 		// Parse link back out of author string.
@@ -180,10 +180,17 @@ class Provider implements ProviderInterface {
 		}
 
 		// Releases.
-		$needs_auth = $package->is_private;
+		$needs_auth = $package->is_private ?? false;
 		$releases = [];
 		$images = [];
-		$versions = $package->release_asset ? $package->release_assets : $package->tags;
+
+		if ( $package->type->release_asset ?? false ) {
+			// If the repo has release assets, we want to fetch those.
+			// Otherwise, we can just fetch the tags.
+			$versions = ( $package->type->release_assets ?? $package->type->tags );
+		} else {
+			$versions = $package->type->tags ?? [];
+		}
 
 		// Limit to latest 10 versions.
 		$versions = array_slice( (array) $versions, 0, 10, true );

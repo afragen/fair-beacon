@@ -92,7 +92,13 @@ function update_fair_data( $repo, $repo_api ) : ?WP_Error {
 	}
 
 	$errors = [];
-	$versions = $repo_api->type->release_asset ? $repo_api->type->release_assets : $repo_api->type->tags;
+	if ( $repo_api->type->release_asset ?? false ) {
+		// If the repo has release assets, we want to fetch those.
+		// Otherwise, we can just fetch the tags.
+		$versions = ( $repo_api->type->release_assets ?? $repo_api->type->tags );
+	} else {
+		$versions = $repo_api->type->tags ?? [];
+	}
 
 	foreach ( $versions as $tag => $url ) {
 		// This probably wants to be tied to the commit SHA, so that
